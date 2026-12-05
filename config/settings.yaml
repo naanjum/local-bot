@@ -1,0 +1,36 @@
+# LOCAL_BOT settings. Secrets do NOT go here - they live in ~/.local_bot/.env
+brain:
+  # Tried in order. The first one that is configured and reachable answers.
+  # Remove "anthropic"/"openai" to go fully offline, or reorder to prefer local.
+  chain: [anthropic, openai, ollama]
+  temperature: 0.2
+  anthropic:
+    model: claude-opus-5-5
+    max_tokens: 8192
+  openai:
+    model: gpt-5.6
+    max_tokens: 8192
+  ollama:
+    host: http://localhost:11434
+    model: qwen2.5:latest       # 7B: measured equal to 14B on this bot's tasks, ~6x faster. See `local_bot eval`
+    max_tokens: 4096
+
+agent:
+  max_steps: 25
+
+paths:
+  db: data/local_bot.db
+  audit: logs/audit.jsonl
+  projects_root: ~/Projects      # folders here can be auto-synced to GitHub
+
+jarvis:
+  voice: auto            # auto = best installed English voice (Premium/Enhanced win). Or a name: Samantha, Daniel...
+  rate: 175
+  speak: true
+  wake_required: true    # voice must start with "Jarvis" (typed input never needs it)
+  wake_window: 25        # seconds after waking in which follow-ups need no wake word
+  port: 7777             # always bound to 127.0.0.1 only
+  keep_awake: true       # caffeinate -i while running
+  open_gui_on_start: true
+  speak_scheduled: false
+  persona: false         # true = JARVIS style prompt; fine for Claude, but small local models then stop calling tools

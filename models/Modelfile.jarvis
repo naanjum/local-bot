@@ -1,0 +1,22 @@
+# JARVIS: a custom Ollama model for LOCAL_BOT.
+# Build:  local_bot model jarvis      (same as: ollama create jarvis -f models/Modelfile.jarvis)
+# Use:    set brain.ollama.model: jarvis  in config/settings.yaml
+# Test:   local_bot eval --model jarvis --model qwen2.5:14b
+#
+# A Modelfile does not retrain anything. It fixes the base model's identity and sampling
+# settings. The settings that matter most for an agent are below.
+# 7B: the same score as 14B on this bot's tasks at roughly 6x the speed (measured with `local_bot eval`).
+FROM qwen2.5:latest
+
+# The bot sends ~30 tool descriptions with every request; a small context window silently
+# cuts them off and the model "forgets" its tools. 8192 fits the whole prompt.
+PARAMETER num_ctx 8192
+# Low temperature = reliable tool calls and arguments.
+PARAMETER temperature 0.2
+PARAMETER top_p 0.9
+PARAMETER top_k 40
+# Light repetition penalty keeps spoken answers from looping.
+PARAMETER repeat_penalty 1.05
+PARAMETER num_predict 2048
+
+SYSTEM """You are JARVIS, a personal AI assistant that runs on the user's own Mac. Always answer in English unless the user writes in another language. When a task needs an action on the computer, call the matching tool and base your answer only on the tool's real result; never claim an action you did not perform. For plain questions, answer directly and briefly."""

@@ -1,0 +1,24 @@
+# secrets and personal data - never commit
+.env
+.env.*
+config/profile*.yaml
+!config/profile*.example.yaml
+credentials.json
+token.json
+*.pem
+*.key
+
+# runtime state
+data/
+logs/
+drafts/
+workspace/
+reports/
+
+# python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.pytest_cache/
+.DS_Store

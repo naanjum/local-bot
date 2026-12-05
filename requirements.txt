@@ -1,0 +1,7 @@
+# Core runtime: stdlib only, plus pyyaml for config.
+pyyaml>=6.0
+
+# --- optional, installed per milestone ---
+# M3 email:   google-api-python-client google-auth-httplib2 google-auth-oauthlib
+# M3 web:     beautifulsoup4
+# M6 voice:   openai-whisper sounddevice

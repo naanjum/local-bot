@@ -1,0 +1,187 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>JARVIS</title>
+<style>
+  :root{--bg:#02070d;--cy:#22d3ee;--cy2:#0e7490;--am:#fbbf24;--rd:#f87171;--gn:#4ade80;--tx:#cdeffa;--dim:#5b7f8f;--pn:rgba(8,28,40,.72);--ln:rgba(34,211,238,.28)}
+  *{box-sizing:border-box}
+  html,body{height:100%;margin:0}
+  body{background:radial-gradient(ellipse at 50% 30%,#07202e 0%,var(--bg) 62%);color:var(--tx);font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace;display:grid;grid-template-columns:260px 1fr 300px;grid-template-rows:auto 1fr auto;grid-template-areas:"hd hd hd" "lf ct rt" "ft ft ft";gap:14px;padding:14px;overflow:hidden}
+  header{grid-area:hd;display:flex;align-items:center;gap:14px;border-bottom:1px solid var(--ln);padding-bottom:10px}
+  header h1{margin:0;font-size:18px;letter-spacing:.5em;font-weight:600;color:var(--cy)}
+  #state{margin-left:auto;text-transform:uppercase;letter-spacing:.2em;font-size:12px;color:var(--dim)}
+  .chip{font-size:11px;padding:2px 8px;border:1px solid var(--ln);border-radius:99px;color:var(--dim)}
+  .chip.ok{color:var(--gn);border-color:rgba(74,222,128,.4)} .chip.bad{color:var(--rd);border-color:rgba(248,113,113,.4)}
+  aside{background:var(--pn);border:1px solid var(--ln);border-radius:10px;padding:12px;overflow:auto;min-height:0}
+  aside h2{margin:0 0 8px;font-size:11px;letter-spacing:.25em;color:var(--cy);text-transform:uppercase}
+  #left{grid-area:lf} #right{grid-area:rt}
+  .item{border-top:1px solid rgba(34,211,238,.12);padding:6px 0;font-size:12px;color:var(--tx);word-break:break-word}
+  .item small{display:block;color:var(--dim)}
+  .item button{margin:4px 6px 0 0}
+  main{grid-area:ct;display:flex;flex-direction:column;min-height:0;align-items:center}
+  #reactor{width:min(34vh,300px);height:min(34vh,300px);flex:none;filter:drop-shadow(0 0 22px rgba(34,211,238,.45))}
+  .ring{transform-origin:150px 150px;fill:none;stroke:var(--cy);stroke-linecap:round}
+  .r1{stroke-width:2;stroke-dasharray:6 10;animation:spin 24s linear infinite}
+  .r2{stroke-width:3;stroke-dasharray:60 30;animation:spin 14s linear infinite reverse;opacity:.8}
+  .r3{stroke-width:1.5;stroke-dasharray:2 6;animation:spin 40s linear infinite;opacity:.6}
+  .core{fill:var(--cy);opacity:.9;transform-origin:150px 150px;animation:pulse 3.2s ease-in-out infinite}
+  .tri{fill:none;stroke:var(--cy);stroke-width:2;opacity:.8}
+  body[data-state=thinking] .ring{stroke:var(--am)} body[data-state=thinking] .core{fill:var(--am);animation-duration:.8s}
+  body[data-state=thinking] .r1{animation-duration:3s} body[data-state=thinking] .r2{animation-duration:2s}
+  body[data-state=speaking] .core{animation-duration:.55s}
+  body[data-state=listening] .core{fill:var(--gn)} body[data-state=listening] .ring{stroke:var(--gn)}
+  body[data-state=offline] .ring,body[data-state=offline] .core{stroke:var(--rd);fill:var(--rd);animation-play-state:paused}
+  @keyframes spin{to{transform:rotate(360deg)}}
+  @keyframes pulse{50%{transform:scale(1.18);opacity:.55}}
+  #log{flex:1;width:100%;max-width:820px;overflow:auto;min-height:0;padding:6px 4px;scroll-behavior:smooth}
+  .msg{margin:6px 0;padding:8px 12px;border-radius:8px;max-width:88%;white-space:pre-wrap;word-break:break-word}
+  .you{margin-left:auto;background:rgba(34,211,238,.1);border:1px solid var(--ln)}
+  .bot{background:rgba(8,28,40,.9);border:1px solid rgba(34,211,238,.4);color:#e6fbff}
+  .sys{color:var(--dim);font-size:12px;padding:0 4px}
+  footer{grid-area:ft;display:flex;gap:10px;max-width:880px;width:100%;margin:0 auto}
+  input{flex:1;background:rgba(2,12,18,.9);border:1px solid var(--ln);color:var(--tx);padding:12px 14px;border-radius:8px;font:inherit;outline:none}
+  input:focus{border-color:var(--cy);box-shadow:0 0 0 2px rgba(34,211,238,.18)}
+  button{background:transparent;color:var(--cy);border:1px solid var(--ln);border-radius:8px;padding:8px 14px;font:inherit;cursor:pointer}
+  button:hover{background:rgba(34,211,238,.12)}
+  button.on{background:rgba(74,222,128,.18);color:var(--gn);border-color:rgba(74,222,128,.55)}
+  button.sm{padding:2px 10px;font-size:12px}
+  .go{color:var(--gn)} .no{color:var(--rd)}
+  @media (max-width:900px){body{grid-template-columns:1fr;grid-template-areas:"hd" "ct" "ft"}#left,#right{display:none}}
+</style>
+</head>
+<body data-state="offline">
+<header>
+  <h1>J.A.R.V.I.S</h1>
+  <span id="brains"></span>
+  <span id="state">offline</span>
+</header>
+
+<aside id="left">
+  <h2>Waiting for you</h2><div id="approvals"><div class="item sys">Nothing pending.</div></div>
+  <h2 style="margin-top:16px">Scheduled</h2><div id="tasks"><div class="item sys">No scheduled tasks.</div></div>
+</aside>
+
+<main>
+  <svg id="reactor" viewBox="0 0 300 300" aria-hidden="true">
+    <circle class="ring r3" cx="150" cy="150" r="140"/>
+    <circle class="ring r1" cx="150" cy="150" r="122"/>
+    <circle class="ring r2" cx="150" cy="150" r="98"/>
+    <polygon class="tri" points="150,70 219,190 81,190"/>
+    <circle class="core" cx="150" cy="150" r="30"/>
+  </svg>
+  <div id="log" aria-live="polite"></div>
+</main>
+
+<aside id="right">
+  <h2>Recent</h2><div id="runs"><div class="item sys">No runs yet.</div></div>
+  <h2 style="margin-top:16px">Voice</h2>
+  <div class="item sys" id="voicehelp">Press <b>Listen</b>, then say “Jarvis, …”. Keep this window open for voice.</div>
+</aside>
+
+<footer>
+  <button id="mic" title="Listen for the wake word">🎙 Listen</button>
+  <input id="cmd" autocomplete="off" placeholder="Give me a task — or say “Jarvis …”" autofocus>
+  <button id="send">Send</button>
+  <button id="hush" title="Stop talking">■</button>
+</footer>
+
+<script>
+const TOKEN = "__TOKEN__";
+const $ = id => document.getElementById(id);
+const H = {"Content-Type":"application/json","X-Token":TOKEN};
+const NATIVE = !!window.NATIVE;          // running inside JARVIS.app (native mic) vs a browser tab
+const bridge = o => window.webkit.messageHandlers.native.postMessage(o);
+let state = "offline", listening = false, recog = null, pauseMic = false;
+
+function setState(s){ state = s; document.body.dataset.state = (listening && s==="idle") ? "listening" : s;
+  $("state").textContent = (listening && s==="idle") ? "listening for ‘jarvis’" : s;
+  if (s === "speaking" && !pauseMic) { pauseMic = true; if (NATIVE) bridge({cmd:"pause"}); else { try{recog && recog.stop()}catch(e){} } }
+  if (s === "idle" && pauseMic) { pauseMic = false; setTimeout(() => NATIVE ? bridge({cmd:"resume"}) : startRecog(), 900); } }
+function add(cls, text){ const d=document.createElement("div"); d.className="msg "+cls; d.textContent=text;
+  $("log").appendChild(d); $("log").scrollTop=$("log").scrollHeight; return d; }
+function sys(text){ const d=document.createElement("div"); d.className="sys"; d.textContent=text;
+  $("log").appendChild(d); $("log").scrollTop=$("log").scrollHeight; }
+function item(parent, title, sub){ const d=document.createElement("div"); d.className="item"; d.textContent=title;
+  if(sub){const s=document.createElement("small"); s.textContent=sub; d.appendChild(s);} parent.appendChild(d); return d; }
+
+async function api(path, body){
+  const r = await fetch(path, {method: body?"POST":"GET", headers:H, body: body?JSON.stringify(body):undefined});
+  if(!r.ok) throw new Error(path+" → "+r.status); return r.json(); }
+
+async function send(text, source){
+  text = (text||"").trim(); if(!text) return;
+  try{ await api("/api/command",{text, source: source||"text", speak:true}); }
+  catch(e){ sys("Could not reach JARVIS: "+e.message); } }
+
+function renderApprovals(list){
+  const box=$("approvals"); box.textContent="";
+  if(!list.length){ item(box,"Nothing pending.").className="item sys"; return; }
+  list.forEach(a=>{
+    const d=item(box,"#"+a.id+"  "+a.tool, a.reason||"");
+    const args=document.createElement("small"); args.textContent=a.arguments.slice(0,160); d.appendChild(args);
+    const y=document.createElement("button"); y.className="sm go"; y.textContent="Approve";
+    y.onclick=()=>api("/api/approve",{id:a.id}).then(refresh);
+    const n=document.createElement("button"); n.className="sm no"; n.textContent="Deny";
+    n.onclick=()=>api("/api/deny",{id:a.id}).then(refresh);
+    d.appendChild(y); d.appendChild(n); }); }
+
+async function refresh(){
+  try{
+    const s = await api("/api/state");
+    $("brains").textContent="";
+    s.brains.forEach(b=>{const c=document.createElement("span"); c.className="chip "+(b.ready?"ok":"bad"); c.textContent=b.name; c.style.marginRight="6px"; $("brains").appendChild(c);});
+    renderApprovals(s.approvals);
+    const t=$("tasks"); t.textContent=""; if(!s.tasks.length) item(t,"No scheduled tasks.").className="item sys";
+    s.tasks.forEach(x=>item(t,"#"+x.id+" "+x.goal,(x.kind==="every"?"every "+x.spec+" min":x.kind==="daily"?"daily at "+x.spec:"once")+" · next "+x.next_run.replace("T"," ").slice(0,16)+" UTC"));
+    const r=$("runs"); r.textContent=""; if(!s.runs.length) item(r,"No runs yet.").className="item sys";
+    s.runs.forEach(x=>item(r,"#"+x.id+" "+x.goal.slice(0,60),x.status));
+    if(state==="offline") setState(s.state||"idle");
+  }catch(e){ setState("offline"); } }
+
+function connect(){
+  const es = new EventSource("/api/events?t="+encodeURIComponent(TOKEN));
+  es.onopen = ()=>{ if(state==="offline") setState("idle"); refresh(); };
+  es.onerror = ()=>{ setState("offline"); };
+  es.onmessage = m => { const e = JSON.parse(m.data);
+    if(e.type==="state") setState(e.state);
+    else if(e.type==="user") add("you", e.text);
+    else if(e.type==="reply"){ add("bot", e.text); refresh(); }
+    else if(e.type==="step") sys("▸ "+e.name+" "+e.arguments);
+    else if(e.type==="result") sys((e.ok?"   ✓ ":"   ✗ ")+e.text.replace(/\s+/g," ").slice(0,140));
+    else if(e.type==="approval") renderApprovals(e.items);
+    else if(e.type==="task"||e.type==="error") sys(e.text); }; }
+
+// ---- voice input (browser speech recognition; keep this window open) ----
+const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
+function startRecog(){
+  if(!listening || pauseMic || !SR) return;
+  try{ recog && recog.abort(); }catch(e){}
+  recog = new SR(); recog.continuous = true; recog.interimResults = false; recog.lang = "en-US";
+  recog.onresult = ev => { for(let i=ev.resultIndex;i<ev.results.length;i++){
+      if(ev.results[i].isFinal){ const t=ev.results[i][0].transcript.trim(); if(t) send(t,"voice"); } } };
+  recog.onerror = ev => { if(ev.error==="not-allowed"||ev.error==="service-not-allowed"){
+      listening=false; $("mic").classList.remove("on"); sys("Microphone permission was denied. Allow it in the browser’s site settings, then press Listen again."); setState(state); } };
+  recog.onend = () => { if(listening && !pauseMic) setTimeout(startRecog, 400); };
+  try{ recog.start(); }catch(e){} }
+window.onNativeTranscript = t => send(t, "voice");
+window.onNativeStatus = (msg, on) => { listening = on; $("mic").classList.toggle("on", on);
+  $("mic").textContent = on ? "🎙 Listening" : "🎙 Listen"; if (!on) sys(msg); setState(state); };
+if (NATIVE) $("voicehelp").textContent = "Always listening for “Jarvis”. Closing this window keeps JARVIS running in the menu bar.";
+$("mic").onclick = () => {
+  if(NATIVE){ bridge({cmd:"mic", on: !listening}); return; }
+  if(!SR){ sys("This browser has no speech recognition. Use Chrome or Safari — or just type."); return; }
+  listening = !listening; $("mic").classList.toggle("on", listening);
+  $("mic").textContent = listening ? "🎙 Listening" : "🎙 Listen";
+  if(listening){ sys("Listening. Say “Jarvis, …”."); startRecog(); } else { try{recog.abort()}catch(e){} }
+  setState(state); };
+
+$("send").onclick = () => { send($("cmd").value,"text"); $("cmd").value=""; };
+$("cmd").addEventListener("keydown", e => { if(e.key==="Enter"){ $("send").click(); } });
+$("hush").onclick = () => api("/api/stop_speaking",{});
+setInterval(refresh, 10000);
+connect(); refresh();
+</script>
+</body>
+</html>

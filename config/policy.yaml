@@ -1,0 +1,54 @@
+# Risk policy. Decides what runs instantly, what waits for you, what never runs.
+#
+#   allow   - runs immediately
+#   approve - queued; you run `local_bot approve <id>`
+#   deny    - refused, always
+#
+# mode: tiered (use the rules below) | auto (allow everything not hard-denied)
+#       | paranoid (queue everything)
+mode: tiered
+
+# The agent may write inside these roots without asking. Anything outside is
+# queued for approval even if the rule below says "allow".
+write_roots:
+  - ~/LOCAL_BOT
+  - ~/Projects
+
+tools:
+  # --- reading and thinking: free ---
+  shell: allow              # dangerous commands are still caught by built-in guards
+  read_file: allow
+  list_dir: allow
+  find_files: allow
+  python_exec: allow
+  write_file: allow
+  web_search: allow
+  web_fetch: allow
+  gmail_search: allow
+  gmail_read: allow
+  gmail_draft: allow
+  open_app: allow
+  open_url: allow
+  notify: allow
+  speak: allow
+  clipboard_get: allow
+  clipboard_set: allow
+  screenshot: allow
+  system_info: allow
+  schedule_task: approve    # a scheduled goal runs later with nobody watching, so you approve it first
+  list_tasks: allow
+  weather: allow
+  news_headlines: allow
+  calculate: allow
+  set_volume: allow
+  music_control: allow
+  calendar_today: allow
+  add_reminder: allow
+  cancel_task: allow
+
+  # --- changes the outside world sees: you review first ---
+  move_file: approve
+  delete_path: approve
+  gmail_send: approve
+  github_push: approve
+  applescript: approve
